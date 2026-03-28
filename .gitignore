@@ -1,0 +1,13 @@
+# Git ignore
+venv/
+v/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+processor/jobs.db
+processor/data/
+documents/
+reports/
+logs/
+.DS_Store

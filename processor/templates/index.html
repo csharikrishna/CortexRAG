@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Processing</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #151820;
+      --surface2: #1c2030;
+      --border: #2a2f3f;
+      --accent: #00d4aa;
+      --accent2: #4a9eff;
+      --text: #e8ecf0;
+      --muted: #6b7280;
+      --danger: #ff4d6a;
+      --warn: #ffb347;
+      --success: #00d4aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,212,170,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 80%, rgba(74,158,255,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 40px; padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    header h1 {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 18px; font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+    header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 36px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface2);
+    }
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: rgba(0,212,170,0.04);
+    }
+    .upload-zone .icon { font-size: 36px; margin-bottom: 10px; }
+    .upload-zone strong { font-size: 15px; color: var(--text); }
+    .upload-zone p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    #fileInput { display: none; }
+
+    /* File list */
+    #fileList { margin-top: 16px; }
+    .file-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 14px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .file-item span { color: var(--text); }
+    .remove-btn {
+      background: none; border: none;
+      color: var(--muted); font-size: 16px;
+      cursor: pointer; padding: 0 2px; line-height: 1;
+      transition: color 0.15s;
+    }
+    .remove-btn:hover { color: var(--danger); }
+    .file-count {
+      font-size: 12px; color: var(--accent);
+      font-family: 'IBM Plex Mono', monospace;
+      margin-top: 8px;
+    }
+
+    /* Upload button */
+    .btn {
+      width: 100%; margin-top: 16px;
+      background: var(--accent);
+      color: #0d0f14;
+      border: none; border-radius: 8px;
+      padding: 13px; font-size: 14px;
+      font-weight: 600; cursor: pointer;
+      font-family: 'IBM Plex Sans', sans-serif;
+      transition: opacity 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #uploadMsg {
+      margin-top: 12px; font-size: 13px;
+      text-align: center; min-height: 18px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Batch cards */
+    .batch-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    .batch-card.ready { border-color: rgba(0,212,170,0.3); }
+    .batch-row {
+      display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .batch-id {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px; font-weight: 600;
+      color: var(--accent2);
+    }
+    .batch-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .batch-files {
+      margin-top: 12px;
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .file-tag {
+      background: rgba(74,158,255,0.1);
+      border: 1px solid rgba(74,158,255,0.2);
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 11px; color: var(--accent2);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Buttons */
+    .download-btn {
+      background: var(--accent);
+      color: #0d0f14;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+    .download-btn:hover { opacity: 0.85; }
+    .pending-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,179,71,0.1);
+      border: 1px solid rgba(255,179,71,0.25);
+      color: var(--warn);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block; width: 10px; height: 10px;
+      border: 2px solid rgba(255,179,71,0.3);
+      border-top-color: var(--warn);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Status table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(42,47,63,0.5);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--accent2);
+      background: rgba(74,158,255,0.08);
+      padding: 2px 6px; border-radius: 4px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+      font-family: 'IBM Plex Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+    .QUEUED    { background: rgba(255,179,71,0.1);  color: var(--warn); }
+    .RUNNING   { background: rgba(74,158,255,0.1);  color: var(--accent2); }
+    .COMPLETED { background: rgba(0,212,170,0.1);   color: var(--success); }
+    .FAILED    { background: rgba(255,77,106,0.1);  color: var(--danger); }
+
+    .empty-msg {
+      text-align: center; color: var(--muted);
+      padding: 32px; font-size: 14px;
+    }
+    .no-downloads {
+      text-align: center; color: var(--muted);
+      padding: 24px; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">⚙️</div>
+    <div>
+      <h1>DOCUMENT PROCESSING</h1>
+      <p>Upload documents — extract, index, and compare automatically</p>
+    </div>
+  </header>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">Upload Documents</div>
+    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon">📂</div>
+      <strong>Click to select documents</strong>
+      <p>PDF, DOCX, TXT · Click multiple times to add files one by one</p>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt" onchange="addFiles()">
+    <div id="fileList"></div>
+    <button class="btn" id="uploadBtn" onclick="uploadFiles()">🚀 Upload &amp; Process</button>
+    <div id="uploadMsg"></div>
+  </div>
+
+  <!-- Batch Reports -->
+  <div class="card">
+    <div class="card-title">Batch Reports</div>
+    <div id="downloadSection">
+      <div class="no-downloads">No reports yet. Upload documents to begin.</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="card">
+    <div class="card-title">Processing Status</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Job ID</th>
+            <th>Batch ID</th>
+            <th>Filename</th>
+            <th>Status</th>
+            <th>Submitted At</th>
+          </tr>
+        </thead>
+        <tbody id="jobTable">
+          <tr><td colspan="5" class="empty-msg">No jobs yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let selectedFiles = new DataTransfer();
+
+  function addFiles() {
+    const input = document.getElementById("fileInput");
+    for (const file of input.files) {
+      const exists = [...selectedFiles.files].some(f => f.name === file.name);
+      if (!exists) selectedFiles.items.add(file);
+    }
+    input.value = "";
+    renderFileList();
+  }
+
+  function removeFile(name) {
+    const updated = new DataTransfer();
+    for (const file of selectedFiles.files) {
+      if (file.name !== name) updated.items.add(file);
+    }
+    selectedFiles = updated;
+    renderFileList();
+  }
+
+  function renderFileList() {
+    const list = document.getElementById("fileList");
+    const count = selectedFiles.files.length;
+    if (!count) { list.innerHTML = ""; return; }
+    const items = [...selectedFiles.files].map(f => `
+      <div class="file-item">
+        <span>📄 ${f.name}</span>
+        <button class="remove-btn" onclick="removeFile('${f.name}')" title="Remove">✕</button>
+      </div>
+    `).join("");
+    list.innerHTML = items + `<div class="file-count">📎 ${count} file(s) ready</div>`;
+  }
+
+  async function uploadFiles() {
+    const msg = document.getElementById("uploadMsg");
+    const btn = document.getElementById("uploadBtn");
+    if (!selectedFiles.files.length) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = "⚠ Please select at least one file";
+      return;
+    }
+    const formData = new FormData();
+    for (const file of selectedFiles.files) formData.append("files", file);
+    btn.disabled = true;
+    msg.style.color = "var(--accent2)";
+    msg.textContent = "⏳ Uploading...";
+    try {
+      const res  = await fetch("/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      msg.style.color = "var(--success)";
+      msg.textContent = `✅ ${data.jobs.length} job(s) started · Batch: ${data.batch_id}`;
+      selectedFiles = new DataTransfer();
+      document.getElementById("fileList").innerHTML = "";
+      loadStatus();
+    } catch (e) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = "❌ Upload failed. Is the server running?";
+    }
+    btn.disabled = false;
+  }
+
+  async function loadStatus() {
+    try {
+      const res  = await fetch("/status");
+      const data = await res.json();
+      const tbody  = document.getElementById("jobTable");
+      const dlArea = document.getElementById("downloadSection");
+
+      if (!data.jobs || !data.jobs.length) {
+        tbody.innerHTML  = `<tr><td colspan="5" class="empty-msg">No jobs yet.</td></tr>`;
+        dlArea.innerHTML = `<div class="no-downloads">No reports yet. Upload documents to begin.</div>`;
+        return;
+      }
+
+      // Status table
+      tbody.innerHTML = data.jobs.map(job => {
+        const spinner = job.status === "RUNNING" ? `<span class="spinner"></span>` : "";
+        return `<tr>
+          <td><code>${job.job_id}</code></td>
+          <td><code>${job.batch_id || "—"}</code></td>
+          <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${job.filename}">${job.filename}</td>
+          <td><span class="badge ${job.status}">${spinner}${job.status}</span></td>
+          <td style="color:var(--muted);font-size:12px;">${job.created_at}</td>
+        </tr>`;
+      }).join("");
+
+      // Batch downloads
+      const batches = {};
+      for (const job of data.jobs) {
+        const bid = job.batch_id || "unknown";
+        if (!batches[bid]) batches[bid] = [];
+        batches[bid].push(job);
+      }
+
+      const batchEntries = Object.entries(batches);
+      dlArea.innerHTML = batchEntries.map(([bid, jobs]) => {
+        const total     = jobs.length;
+        const completed = jobs.filter(j => j.status === "COMPLETED").length;
+        const failed    = jobs.filter(j => j.status === "FAILED").length;
+        const running   = jobs.filter(j => j.status === "RUNNING").length;
+        const allDone   = (completed + failed) === total;
+        const reportFile = jobs.find(j => j.report_file)?.report_file;
+        const submittedAt = jobs[0].created_at;
+
+        let statusText = `${completed}/${total} completed`;
+        if (running > 0) statusText += ` · ${running} running`;
+        if (failed  > 0) statusText += ` · ${failed} failed`;
+
+        const dlBtn = (allDone && reportFile)
+          ? `<a class="download-btn" href="/report/${reportFile}">⬇ Download Report</a>`
+          : `<span class="pending-pill"><span class="spinner"></span> Processing…</span>`;
+
+        const fileNames = jobs.map(j =>
+          `<span class="file-tag">📄 ${j.filename}</span>`
+        ).join("");
+
+        return `
+          <div class="batch-card ${allDone && reportFile ? 'ready' : ''}">
+            <div class="batch-row">
+              <div>
+                <div class="batch-id">Batch: ${bid}</div>
+                <div class="batch-meta">${statusText} · ${submittedAt}</div>
+              </div>
+              ${dlBtn}
+            </div>
+            <div class="batch-files">${fileNames}</div>
+          </div>`;
+      }).join("");
+
+    } catch(e) {
+      console.error("Status fetch error:", e);
+    }
+  }
+
+  loadStatus();
+  setInterval(loadStatus, 4000);
+</script>
+</body>
+</html>

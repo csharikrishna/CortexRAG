@@ -1,0 +1,563 @@
+{
+    "template_id": "sop-document-v1",
+    "name": "Template for Standard Operating Procedure (SOP)",
+    "version": "1.1.0",
+    "description": "Extracts structured sections from Standard Operating Procedure documents. Handles both docx and pdf formats. Supports documents with or without Table of Figures and Table of Tables sections.",
+    "document_type": ["pdf", "docx"],
+    "locale": "en",
+    "extraction_options": {
+      "preserve_whitespace": false,
+      "include_tables": true,
+      "include_images": false,
+      "include_headers_footers": false,
+      "extract_references": true
+    },
+    "reference_extraction": {
+      "section": "document_body",
+      "patterns": [
+        {
+          "regex": "(?P<document_id>[A-Za-z]{2,4}-\\d{4,6})\\s*,?\\s*(?P<document_name>.+)",
+          "flags": "im"
+        },
+        {
+          "regex": "(?P<document_name>https?://\\S+)",
+          "flags": "im"
+        }
+      ],
+      "post_processors": [
+        {
+          "type": "strip_special_chars"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "sequence": 1,
+        "name": "document_info",
+        "always_present": true,
+        "output": {
+          "extraction_mode": "key_value",
+          "fields": [
+            {
+              "name": "document_name",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Document Name",
+                      "Document Title",
+                      "Title",
+                      "SOP Name",
+                      "SOP Title"
+                    ],
+                    "case_sensitive": false
+                  },
+                  {
+                    "type": "heading_style",
+                    "styles": [
+                      "Title",
+                      "SOP Title"
+                    ],
+                    "font": {
+                      "size_min": 14,
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "semantic",
+                    "intent": "The full official title of this Standard Operating Procedure"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "document_number",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Document Number",
+                      "Document No",
+                      "Doc No",
+                      "Doc Number",
+                      "Document ID",
+                      "SOP Number",
+                      "SOP No",
+                      "Reference Number",
+                      "Ref No"
+                    ],
+                    "case_sensitive": false
+                  },
+                  {
+                    "type": "regex",
+                    "pattern": "(?i)(Document\\s*(No\\.?|Number|ID)\\s*[:\\-]?)\\s*([A-Z0-9\\-\\/\\.]+)",
+                    "capture_group": 3
+                  }
+                ]
+              }
+            },
+            {
+              "name": "version_number",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Version",
+                      "Version Number",
+                      "Version No",
+                      "Ver",
+                      "Revision",
+                      "Rev",
+                      "Issue"
+                    ],
+                    "case_sensitive": false
+                  },
+                  {
+                    "type": "regex",
+                    "pattern": "(?i)(Version|Ver\\.?|Rev\\.?|Revision|Issue)\\s*[:\\-]?\\s*([vV]?\\d+(\\.\\d+)*)",
+                    "capture_group": 2
+                  }
+                ]
+              }
+            },
+            {
+              "name": "department",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Department",
+                      "Dept",
+                      "Function",
+                      "Business Unit",
+                      "Team"
+                    ],
+                    "case_sensitive": false
+                  }
+                ]
+              }
+            },
+            {
+              "name": "site_division",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Site",
+                      "Division",
+                      "Site / Division",
+                      "Site/Division",
+                      "Location",
+                      "Region",
+                      "Facility"
+                    ],
+                    "case_sensitive": false
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sub_organization",
+              "extraction": {
+                "strategies": [
+                  {
+                    "type": "label_colon_value",
+                    "labels": [
+                      "Sub-Organization",
+                      "Sub Organization",
+                      "Sub-Org",
+                      "SubOrg",
+                      "Section",
+                      "Sub-Department",
+                      "Sub-Division",
+                      "Group"
+                    ],
+                    "case_sensitive": false
+                  }
+                ]
+              }
+            }
+          ],
+          "post_processors": [
+            {
+              "type": "strip_whitespace"
+            },
+            {
+              "type": "normalize_dates"
+            }
+          ]
+        },
+        "boundary": {
+          "start": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "on_page",
+                  "page": 1,
+                  "line": 1
+                }
+              ]
+            }
+          },
+          "end": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "before_page",
+                  "page": 2
+                },
+                {
+                  "type": "regex",
+                  "pattern": "^Note\\s*:",
+                  "flags": "im",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "sequence": 2,
+        "name": "table_of_contents",
+        "always_present": true,
+        "output": {
+          "extraction_mode": "entry_list",
+          "entry_list": {
+            "entry_pattern": {
+              "regex": "^(?P<title>(?!(?:Figure|Table)\\s+\\d).+?)\\s*\\.{2,}\\s*(?P<page>\\d+(?:\\s*-\\s*\\d+)?)\\s*$",
+              "flags": "m",
+              "named_groups": {
+                "title": {
+                  "value_type": "string"
+                },
+                "page": {
+                  "value_type": "integer"
+                }
+              }
+            }
+          },
+          "post_processors": []
+        },
+        "boundary": {
+          "start": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "specific_text",
+                  "texts": [
+                    "Table of Contents"
+                  ],
+                  "match_mode": "exact",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },
+                {
+                  "type": "regex",
+                  "pattern": "^\\s*\\d+\\.\\s+.+\\.{2,}\\s*\\d+(?:\\s*-\\s*\\d+)?\\s*$",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          },
+          "end": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "specific_text",
+                  "texts": [
+                    "Table of Figure",
+                    "Table of Table"
+                  ],
+                  "match_mode": "starts_with",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },                
+                {
+                  "type": "after_regex",
+                  "pattern": "^.+\\.{2,}\\s*\\d+\\s*$",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": -1
+                },
+                {
+                  "type": "before_regex",
+                  "pattern": "^\\s*1\\.(?!.*\\.{2,}).*",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "sequence": 3,
+        "name": "table_of_figures",
+        "always_present": false,
+        "output": {
+          "extraction_mode": "entry_list",
+          "entry_list": {
+            "entry_pattern": {
+              "regex": "^(?P<figure_label>Figure\\s+\\d+)(?:[\\.:\\-]\\s*)?(?P<caption>.*?)\\s*\\.+\\s*(?P<page>\\d+)\\s*$",
+              "flags": "im",
+              "named_groups": {
+                "figure_label": {
+                  "value_type": "string"
+                },
+                "caption": {
+                  "value_type": "string"
+                },
+                "page": {
+                  "value_type": "integer"
+                }
+              }
+            }
+          },
+          "post_processors": [
+            {
+              "type": "strip_whitespace"
+            }
+          ]
+        },
+        "boundary": {
+          "start": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "specific_text",
+                  "texts": [
+                    "Table of Figure"
+                  ],
+                  "match_mode": "starts_with",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },
+                {
+                  "type": "regex",
+                  "pattern": "^\\s*Figure\\s+\\d+.*\\.{2,}\\s*\\d+\\s*$",
+                  "flags": "im",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          },
+          "end": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "before_specific_text",
+                  "texts": [
+                    "Table of Table"
+                  ],
+                  "match_mode": "starts_with",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },
+                {
+                  "type": "before_regex",
+                  "pattern": "^1\\.\\s+",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": 1
+                },
+                {
+                  "type": "after_regex",
+                  "pattern": "^.+\\.{2,}\\s*\\d+\\s*$",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": -1
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "sequence": 4,
+        "name": "table_of_tables",
+        "always_present": false,
+        "output": {
+          "extraction_mode": "entry_list",
+          "entry_list": {
+            "entry_pattern": {
+              "regex": "^(?P<table_label>Table\\s+\\d+)[\\.:]?\\s*(?P<caption>.*?)\\s*\\.+\\s*(?P<page>\\d+)\\s*$",
+              "flags": "im",
+              "named_groups": {
+                "table_label": {
+                  "value_type": "string"
+                },
+                "caption": {
+                  "value_type": "string"
+                },
+                "page": {
+                  "value_type": "integer"
+                }
+              }
+            }
+          },
+          "post_processors": [
+            {
+              "type": "strip_whitespace"
+            }
+          ]
+        },
+        "boundary": {
+          "start": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "specific_text",
+                  "texts": [
+                    "Table of Table"
+                  ],
+                  "match_mode": "starts_with",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },
+                {
+                  "type": "regex",
+                  "pattern": "^\\s*Table\\s+\\d+.*\\.{2,}\\s*\\d+\\s*$",
+                  "flags": "im",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          },
+          "end": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "regex",
+                  "pattern": "^\\s*1\\.\\s*",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": 1
+                },
+                {
+                  "type": "after_regex",
+                  "pattern": "^(?P<table_label>Table\\s+\\d+)[\\.:]?\\s*(?P<caption>.*?)\\s*\\.+\\s*(?P<page>\\d+)\\s*$",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": -1
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "sequence": 5,
+        "name": "document_body",
+        "always_present": true,
+        "output": {
+          "extraction_mode": "heading_tree",
+          "heading_tree": {
+            "levels": [
+              {
+                "level": 1,
+                "name": "heading_1",
+                "detection": {
+                  "styles": [
+                    "Heading 1"
+                  ],
+                  "font": {
+                    "size_min": 12,
+                    "size_max": 14,
+                    "bold": true
+                  },
+                  "alignment": "left",
+                  "text_pattern": "^\\d+\\.(?!\\d)\\s*\\S+"
+                }
+              },
+              {
+                "level": 2,
+                "name": "heading_2",
+                "detection": {
+                  "styles": [
+                    "Heading 2"
+                  ],
+                  "font": {
+                    "size_min": 11,
+                    "size_max": 13,
+                    "bold": true
+                  },
+                  "alignment": "left",
+                  "text_pattern": "^\\d+\\.\\d+\\.?\\s*\\S+"
+                }
+              },
+              {
+                "level": 3,
+                "name": "heading_3",
+                "detection": {
+                  "styles": [
+                    "Heading 3"
+                  ],
+                  "font": {
+                    "size_min": 10,
+                    "size_max": 12,
+                    "bold": true
+                  },
+                  "alignment": "left",
+                  "text_pattern": "^\\d+\\.\\d+\\.\\d+\\.?\\s*\\S+"
+                }
+              }
+            ]
+          },
+          "post_processors": [
+            {
+              "type": "strip_whitespace"
+            }
+          ]
+        },
+        "boundary": {
+          "start": {
+            "ruleset": {
+              "mode": "one_of",
+              "rules": [
+                {
+                  "type": "specific_text",
+                  "texts": [
+                    "1. PURPOSE",
+                    "1. Purpose",
+                    "1.PURPOSE",
+                    "1.Purpose"
+                  ],
+                  "match_mode": "starts_with",
+                  "case_sensitive": false,
+                  "occurrence": 1
+                },
+                {
+                  "type": "regex",
+                  "pattern": "^1\\s*\\.\\S+",
+                  "flags": "m",
+                  "match_target": "line",
+                  "occurrence": 1
+                }
+              ]
+            }
+          },
+          "end_default": "end_of_document"
+        }
+      }
+    ]
+  }

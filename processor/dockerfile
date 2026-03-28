@@ -1,0 +1,32 @@
+# =============================================================================
+#  Ephemeral Document Processor
+#  Build once:  docker-compose build processor
+#  Run:         docker-compose run --rm processor
+#  Container destroys itself when pipeline completes.
+# =============================================================================
+
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# System dependencies for PDF/DOCX processing
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Pre-download the model during build
+RUN python3 -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-large-en-v1.5')"
+
+# Pipeline source code - copy all modules including sub-packages
+COPY . .
+
+# Mount points (bound at runtime via docker-compose volumes)
+RUN mkdir -p /data/documents /data/templates /data/reports
+
+ENTRYPOINT ["python", "entrypoint.py"]

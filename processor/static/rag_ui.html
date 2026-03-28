@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG Hybrid Retrieval — Interactive Console</title>
+  <meta name="description"
+    content="Interactive query console for the RAG Hybrid Retrieval System with configurable complexity, domain routing, and live results.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-1: #040d1a;
+      --bg-2: #081226;
+      --panel: rgba(10, 20, 42, 0.72);
+      --panel-strong: rgba(14, 28, 56, 0.88);
+      --line: rgba(79, 124, 255, 0.16);
+      --line-strong: rgba(79, 124, 255, 0.38);
+      --ink: #eef4ff;
+      --muted: #8aa8cc;
+      --blue: #4f7cff;
+      --blue-h: #739bff;
+      --blue-soft: rgba(79, 124, 255, 0.13);
+      --cyan: #00d4ff;
+      --violet: #8e7dff;
+      --green: #22d3a5;
+      --amber: #f5a623;
+      --danger: #ff4a6b;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, .22);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, .38);
+      --transition: all 0.25s cubic-bezier(.25, .8, .25, 1);
+    }
+
+    body {
+      font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 8% 18%, rgba(79, 124, 255, .18), transparent 28%),
+        radial-gradient(circle at 92% 82%, rgba(0, 212, 255, .12), transparent 28%),
+        radial-gradient(circle at 50% 50%, rgba(142, 125, 255, .06), transparent 50%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      background-attachment: fixed;
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      font-family: "Outfit", sans-serif;
+      letter-spacing: -0.015em;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .app-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, rgba(67, 133, 245, 0.96), rgba(88, 130, 255, 0.88) 42%, rgba(120, 82, 255, 0.84) 88%);
+      border-radius: var(--radius-lg);
+      padding: 2rem 2.5rem;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.5s ease-out both;
+    }
+
+    .hero h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+    }
+
+    .hero p {
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.6;
+      max-width: 640px;
+    }
+
+    /* ── Controls Panel ──────────────────────────────────────── */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 1.2rem;
+      animation: fadeUp 0.55s ease-out 0.08s both;
+    }
+
+    .control-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(12px);
+    }
+
+    .control-label {
+      font-family: "Outfit", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* Complexity buttons */
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-group button {
+      flex: 1;
+      padding: 9px 0;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-family: "Outfit", sans-serif;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-group button:hover {
+      border-color: var(--blue);
+      color: var(--blue-h);
+      background: var(--blue-soft);
+    }
+
+    .btn-group button.active {
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(79, 124, 255, 0.28);
+    }
+
+    /* Selects */
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(14, 28, 56, 0.65);
+      color: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: var(--transition);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%238aa8cc' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    select:hover,
+    select:focus {
+      border-color: var(--blue);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.18);
+      background-color: rgba(20, 36, 68, 0.85);
+    }
+
+    select option {
+      background: #0e1c38;
+      color: #fff;
+    }
+
+    /* Slider */
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-wrap input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(79, 124, 255, 0.22);
+      outline: none;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.55);
+      cursor: pointer;
+    }
+
+    .slider-value {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--cyan);
+      min-width: 28px;
+      text-align: center;
+    }
+
+    /* ── Query Bar ──────────────────────────────────────────── */
+    .query-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s ease-out 0.12s both;
+    }
+
+    .query-bar textarea {
+      flex: 1;
+      padding: 14px 18px;
+      background: rgba(14, 28, 56, 0.75);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      font-size: 1.05rem;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 56px;
+      max-height: 200px;
+      transition: var(--transition);
+    }
+
+    .query-bar textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .query-bar textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 16px 44px rgba(0, 212, 255, 0.18), 0 0 0 2px rgba(0, 212, 255, 0.12);
+      background: rgba(20, 36, 68, 0.92);
+    }
+
+    .submit-btn {
+      padding: 14px 28px;
+      background: linear-gradient(135deg, var(--blue), var(--violet));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-family: "Outfit", sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(79, 124, 255, 0.3);
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(79, 124, 255, 0.45);
+      background: linear-gradient(135deg, var(--blue-h), #9b8cff);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ── Performance Bar ────────────────────────────────────── */
+    .perf-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 1.2rem;
+      animation: fadeUp 0.6s ease-out 0.16s both;
+    }
+
+    .perf-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      border: 1px solid var(--line);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #c8d8ff;
+      transition: var(--transition);
+    }
+
+    .perf-chip:hover {
+      background: rgba(79, 124, 255, 0.26);
+      border-color: var(--blue-h);
+    }
+
+    .perf-chip .label {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .perf-chip .value {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+    }
+
+    .latency-green .value {
+      color: var(--green);
+    }
+
+    .latency-amber .value {
+      color: var(--amber);
+    }
+
+    .latency-red .value {
+      color: var(--danger);
+    }
+
+    /* ── Results ────────────────────────────────────────────── */
+    .results-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.8rem;
+      color: #fff;
+    }
+
+    .result-card {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition);
+      animation: fadeUp 0.35s ease-out both;
+    }
+
+    .result-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--blue-h);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-rank {
+      font-family: "Outfit", sans-serif;
+      font-weight: 700;
+      color: var(--cyan);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .result-doc {
+      font-weight: 600;
+      font-size: 1.02rem;
+      color: #dbeaff;
+      word-break: break-word;
+    }
+
+    .result-score {
+      margin-left: auto;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 165, 0.15);
+      border: 1px solid rgba(34, 211, 165, 0.3);
+      color: var(--green);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .result-meta {
+      color: var(--muted);
+      font-size: 0.87rem;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .result-text {
+      background: rgba(4, 13, 26, 0.5);
+      border: 1px solid rgba(79, 124, 255, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      color: rgba(238, 244, 255, 0.88);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .pipeline-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .pipeline-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(142, 125, 255, 0.15);
+      border: 1px solid rgba(142, 125, 255, 0.3);
+      color: var(--violet);
+    }
+
+    /* ── Empty / Error state ─────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: var(--muted);
+      animation: fadeUp 0.5s ease-out both;
+    }
+
+    .empty-state .icon {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .error-msg {
+      background: rgba(255, 74, 107, 0.12);
+      border: 1px solid rgba(255, 74, 107, 0.35);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      color: var(--danger);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Spinner ─────────────────────────────────────────────── */
+    .spinner-wrap {
+      text-align: center;
+      padding: 2.5rem;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--line-strong);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(79, 124, 255, 0.3);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(79, 124, 255, 0.55);
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .query-bar {
+        flex-direction: column;
+      }
+
+      .hero {
+        padding: 1.5rem;
+      }
+
+      .hero h1 {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-wrap">
+    <!-- Hero -->
+    <div class="hero">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1>Retrieval Engine for Document Semantic Search</h1>
+          <p>Query the document knowledge base with configurable complexity tiers, domain routing, and real-time
+            performance metrics.</p>
+        </div>
+        <div id="mcpStatus" class="perf-chip"
+          style="background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); font-size: 0.75rem;">
+          <span
+            style="width: 8px; height: 8px; background: #555; border-radius: 50%; display: inline-block; margin-right: 4px;"
+            id="mcpDot"></span>
+          MCP: <span id="mcpText">Checking...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="control-card">
+        <div class="control-label">Complexity Level</div>
+        <div class="btn-group" id="complexityGroup">
+          <button data-val="low">Low</button>
+          <button data-val="high">High</button>
+          <button data-val="complex" class="active">Complex</button>
+        </div>
+      </div>
+      <div class="control-card">
+        <div class="control-label">Domain</div>
+        <select id="domainSelect">
+          <option value="default">default</option>
+          <option value="sop">sop</option>
+          <option value="quality">quality</option>
+          <option value="protocols">protocols</option>
+        </select>
+      </div>
+      <div class="control-card">
+        <div class="control-label">Indexed Documents</div>
+        <select id="documentSelect">
+          <option value="">Loading documents...</option>
+        </select>
+      </div>
+      <div class="control-card">
+        <div class="control-label">Number of Chunks</div>
+        <div class="slider-wrap">
+          <input type="range" id="chunksSlider" min="1" max="10" value="5" step="1">
+          <span class="slider-value" id="chunksValue">5</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Query Bar -->
+    <div class="query-bar">
+      <textarea id="queryInput" rows="2"
+        placeholder="Enter your query… e.g. 'What is the cleaning procedure for reactors?'"></textarea>
+      <button class="submit-btn" id="submitBtn" onclick="runQuery()">Search</button>
+    </div>
+
+    <!-- Performance Bar (hidden until results) -->
+    <div class="perf-bar" id="perfBar" style="display:none;"></div>
+
+    <!-- Error -->
+    <div id="errorBox" style="display:none;" class="error-msg"></div>
+
+    <!-- Results -->
+    <div id="resultsContainer">
+      <div class="empty-state" id="emptyState">
+        <div class="icon">🔍</div>
+        <h3>Ready to search</h3>
+        <p style="margin-top:0.5rem;">Configure the controls above and enter a query to search the knowledge base.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── State ─────────────────────────────────────────────────────────
+    const API_BASE = window.location.origin;
+    let currentComplexity = "complex";
+
+    // ── Load Documents ────────────────────────────────────────────────
+    async function loadDocuments() {
+      const sel = document.getElementById("documentSelect");
+      try {
+        const res = await fetch(`${API_BASE}/status`);
+        if (!res.ok) throw new Error("Failed to fetch documents");
+        const data = await res.json();
+
+        // Extract unique filenames
+        const jobs = data.jobs || [];
+        const uniqueDocs = [...new Set(jobs.map(j => j.filename))].filter(Boolean).sort();
+
+        sel.innerHTML = "";
+        if (uniqueDocs.length === 0) {
+          sel.innerHTML = '<option value="">No documents found</option>';
+          return;
+        }
+
+        sel.innerHTML = '<option value="">select all</option>';
+        uniqueDocs.forEach(doc => {
+          const opt = document.createElement("option");
+          opt.value = doc;
+          opt.textContent = doc;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        console.warn("Could not load documents:", e);
+        sel.innerHTML = '<option value="">Failed to load documents</option>';
+      }
+    }
+    loadDocuments();
+
+    // ── Complexity Buttons ────────────────────────────────────────────
+
+    // ── Complexity Buttons ────────────────────────────────────────────
+    document.querySelectorAll("#complexityGroup button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#complexityGroup button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentComplexity = btn.dataset.val;
+      });
+    });
+
+    // ── Chunks Slider ─────────────────────────────────────────────────
+    const chunksSlider = document.getElementById("chunksSlider");
+    const chunksValue = document.getElementById("chunksValue");
+    chunksSlider.addEventListener("input", () => { chunksValue.textContent = chunksSlider.value; });
+
+    // ── Load Domains ──────────────────────────────────────────────────
+    async function loadDomains() {
+      try {
+        const res = await fetch(`${API_BASE}/v1/retrieve/domains`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const sel = document.getElementById("domainSelect");
+
+        // Get existing values to avoid duplicates
+        const existing = new Set([...sel.options].map(o => o.value));
+
+        for (const name of Object.keys(data.domains || {}).sort()) {
+          if (!existing.has(name)) {
+            const opt = document.createElement("option");
+            opt.value = name; opt.textContent = name;
+            sel.appendChild(opt);
+          }
+        }
+      } catch (e) { console.warn("Could not load domains:", e); }
+    }
+    loadDomains();
+
+    // ── MCP Status ────────────────────────────────────────────────────
+    async function checkMcpStatus() {
+      const dot = document.getElementById("mcpDot");
+      const text = document.getElementById("mcpText");
+      try {
+        const res = await fetch(`${API_BASE}/mcp-status`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.mcp_enabled) {
+            dot.style.background = "var(--cyan)";
+            text.textContent = "Connected (SSE)";
+          } else {
+            dot.style.background = "var(--danger)";
+            text.textContent = "Disabled";
+          }
+        } else {
+          dot.style.background = "var(--danger)";
+          text.textContent = "Not Found";
+        }
+      } catch (e) {
+        dot.style.background = "#555";
+        text.textContent = "Disconnected";
+      }
+    }
+    checkMcpStatus();
+    setInterval(checkMcpStatus, 30000);
+
+    // ── Submit Query ──────────────────────────────────────────────────
+    async function runQuery() {
+      const query = document.getElementById("queryInput").value.trim();
+      if (!query) return;
+
+      const btn = document.getElementById("submitBtn");
+      const container = document.getElementById("resultsContainer");
+      const perfBar = document.getElementById("perfBar");
+      const errorBox = document.getElementById("errorBox");
+
+      btn.disabled = true;
+      btn.textContent = "Searching…";
+      errorBox.style.display = "none";
+      container.innerHTML = '<div class="spinner-wrap"><div class="spinner"></div><p style="color:var(--muted);margin-top:1rem;">Retrieving documents…</p></div>';
+      perfBar.style.display = "none";
+
+      try {
+        const body = {
+          query_text: query,
+          domain_name: document.getElementById("domainSelect").value,
+          complexity_level: currentComplexity,
+          num_chunks: parseInt(chunksSlider.value),
+          explain: true,
+        };
+
+        const res = await fetch(`${API_BASE}/v1/retrieve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ message: res.statusText }));
+          throw new Error(err.message || err.detail || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        renderResults(data);
+      } catch (e) {
+        errorBox.textContent = `Error: ${e.message}`;
+        errorBox.style.display = "block";
+        container.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><h3>Query failed</h3></div>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Search";
+      }
+    }
+
+    // Enter key
+    document.getElementById("queryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runQuery(); }
+    });
+
+    // ── Render ────────────────────────────────────────────────────────
+    function renderResults(data) {
+      const container = document.getElementById("resultsContainer");
+      const perfBar = document.getElementById("perfBar");
+
+      // Performance bar
+      const latency = data.latency_ms || 0;
+      const latencyClass = latency < 100 ? "latency-green" : latency < 500 ? "latency-amber" : "latency-red";
+      const stages = (data.pipeline_stages_executed || []).map(s =>
+        `<span class="pipeline-badge">${s}</span>`
+      ).join("");
+
+      perfBar.innerHTML = `
+    <div class="perf-chip ${latencyClass}">
+      <span class="label">Latency</span>
+      <span class="value">${latency.toFixed(0)} ms</span>
+    </div>
+    <div class="perf-chip">
+      <span class="label">Candidates</span>
+      <span class="value">${data.total_candidates || 0}</span>
+    </div>
+    <div class="perf-chip">
+      <span class="label">Results</span>
+      <span class="value">${(data.results || []).length}</span>
+    </div>
+    <div class="perf-chip">
+      <span class="label">Domain</span>
+      <span class="value">${data.domain || "default"}</span>
+    </div>
+    <div class="perf-chip">
+      <span class="label">Tier</span>
+      <span class="value">${data.complexity_level || "—"}</span>
+    </div>
+  `;
+      perfBar.style.display = "flex";
+
+      // Results
+      const results = data.results || [];
+      if (results.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>No results found</h3><p style="margin-top:0.5rem;">Try broadening your query or changing the complexity level.</p></div>';
+        return;
+      }
+
+      let html = `<h3 class="results-title">Results (${results.length})</h3>`;
+      results.forEach((chunk, idx) => {
+        const page = chunk.page ? `Page ${chunk.page}` : "—";
+        const meta = chunk.metadata || {};
+        html += `
+      <div class="result-card" style="animation-delay:${idx * 0.05}s">
+        <div class="result-header">
+          <span class="result-rank">[${idx + 1}]</span>
+          <span class="result-doc">${escHtml(chunk.doc_name)}</span>
+          <span class="result-score">${chunk.score.toFixed(4)}</span>
+        </div>
+        <div class="result-meta">
+          ${escHtml(chunk.section_name)} &nbsp;·&nbsp; ${page}
+          &nbsp;·&nbsp; Source: <code>${chunk.source}</code>
+          ${chunk.grounding_score ? ` &nbsp;·&nbsp; Grounding: ${chunk.grounding_score.toFixed(3)}` : ""}
+        </div>
+        <div class="result-text">${escHtml(chunk.text)}</div>
+        <div class="pipeline-badges">${stages}</div>
+      </div>
+    `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function escHtml(str) {
+      if (!str) return "";
+      const d = document.createElement("div");
+      d.textContent = str;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+
+</html>

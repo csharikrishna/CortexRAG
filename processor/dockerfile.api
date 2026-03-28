@@ -1,0 +1,20 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y docker.io && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /app/documents /app/reports /app/templates /app/data /app/reports/batches
+
+# Copy full processor package (api_server depends on core/, retrieval/, databases/, etc.)
+COPY processor/ /app/
+COPY templates/ /app/templates/
+
+# Install all dependencies from the complete requirements file
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN chmod +x entrypoint.sh
+
+CMD ["./entrypoint.sh"]

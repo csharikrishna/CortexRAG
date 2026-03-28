@@ -1,0 +1,74 @@
+[
+  {
+    "query": "How do we clean a jacketed glass reactor after product handling?",
+    "expected_docs": ["Cleaning Procedure for Jacketed Glass Reactors.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "Operational cleaning procedure query"
+  },
+  {
+    "query": "What is the operation and cleaning procedure for 10KL process tanks?",
+    "expected_docs": ["Operation and Cleaning Procedure for 10KL Process tanks.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "Process tank SOP lookup"
+  },
+  {
+    "query": "How is the cold room operated in BG1 facility?",
+    "expected_docs": ["Operation Procedure for Cold room in BG1 Facility.pdf"],
+    "complexity_level": "high",
+    "search_mode": "vector",
+    "top_k": 5,
+    "notes": "Facility operation query"
+  },
+  {
+    "query": "Which document covers operation and cleaning steps for fermenters?",
+    "expected_docs": ["Operation and Cleaning Procedure for Fermenters.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "Fermenter SOP retrieval"
+  },
+  {
+    "query": "Where can I find the operational qualification document for the 10KL glass lined reactor?",
+    "expected_docs": ["Operational Qualification Document for 10KL Glass Lined Reactor at Chemical Synthesis Plant-6.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "Qualification document retrieval"
+  },
+  {
+    "query": "Which document explains the functional procedure of quality control?",
+    "expected_docs": ["Functional procedure of Quality control (Unit-iV).pdf"],
+    "complexity_level": "high",
+    "search_mode": "vector",
+    "top_k": 5,
+    "notes": "Quality document retrieval"
+  },
+  {
+    "query": "What is the operation and cleaning procedure for 1KL SS reactors?",
+    "expected_docs": ["Operation and Cleaning Procedure for 1KL SS reactors.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "1KL stainless steel reactor SOP retrieval"
+  },
+  {
+    "query": "Which document describes operation and cleaning for SS Reactor BG-SSR-03?",
+    "expected_docs": ["Operation and Cleaning Procedure for SS Reactor (BG-SSR-03).pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "Specific stainless steel reactor SOP retrieval"
+  },
+  {
+    "query": "Where can I find operation, cleaning, and maintenance guidance for the 7L Scigenics fermenter?",
+    "expected_docs": ["Operation,Cleaning and Maintenance Procedure for 7L Scigenics Fermenter.pdf"],
+    "complexity_level": "complex",
+    "search_mode": "hybrid",
+    "top_k": 5,
+    "notes": "7L Scigenics fermenter maintenance SOP retrieval"
+  }
+]
