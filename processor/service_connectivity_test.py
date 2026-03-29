@@ -59,7 +59,7 @@ class ServiceConfig:
             weaviate_url=os.getenv("WEAVIATE_URL", "http://localhost:8081"),
             neo4j_uri=os.getenv("NEO4J_URI", "bolt://localhost:7687"),
             neo4j_user=os.getenv("NEO4J_USER", "neo4j"),
-            neo4j_password=os.getenv("NEO4J_PASSWORD", "Jaideep*7"),
+            neo4j_password=os.getenv("NEO4J_PASSWORD", ""),
             neo4j_database=os.getenv("NEO4J_DATABASE", "neo4j"),
             redis_url=os.getenv("REDIS_URL", "redis://localhost:6379/0"),
             api_url=os.getenv("API_URL", "http://localhost:8000"),
