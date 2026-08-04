@@ -1,4 +1,4 @@
-# CogniSearch: Enterprise RAG Intelligence Engine
+# CortextRag: Enterprise RAG Intelligence Engine
 
 This project is a **production-grade, multi-tier Retrieval-Augmented Generation (RAG) platform** designed for enterprise document intelligence. It ingests PDF and DOCX files securely, extracting structured data, tables, and relationships to answer complex queries with sub-second latency via a multi-strategy retrieval API.
 
